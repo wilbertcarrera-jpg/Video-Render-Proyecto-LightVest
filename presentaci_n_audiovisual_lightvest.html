@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIGHTVEST — Presentación Audiovisual Tecnológica</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+    body {
+      margin: 0;
+      padding: 0;
+      background-color: #05070c;
+      color: #f8fafc;
+      font-family: 'Inter', sans-serif;
+      overflow: hidden;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    /* Efecto sutil de viñeta cinematográfica */
+    .cinematic-vignette {
+      background: radial-gradient(circle at center, transparent 52%, rgba(2, 4, 10, 0.85) 100%);
+      pointer-events: none;
+    }
+    /* Resplandor LED controlado */
+    .led-text-glow {
+      text-shadow: 0 0 18px rgba(239, 68, 68, 0.75);
+    }
+    .amber-text-glow {
+      text-shadow: 0 0 18px rgba(250, 204, 21, 0.55);
+    }
+    /* Scrollbar oculta para barra de escenas en móvil */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="w-screen h-screen flex flex-col justify-between bg-[#05070c]">
+
+  <!-- CONTENEDOR PRINCIPAL 16:9 RESPONSIVO -->
+  <main class="relative flex-1 w-full h-full flex items-center justify-center overflow-hidden">
+    <!-- Canvas principal de renderizado cinematográfico en tiempo real -->
+    <canvas id="stageCanvas" class="w-full h-full block"></canvas>
+
+    <!-- Viñeta cinematográfica -->
+    <div class="absolute inset-0 cinematic-vignette"></div>
+
+    <!-- HUD SUPERIOR: Marca, Escena actual y Botón de Modo Interactivo -->
+    <header class="absolute top-0 left-0 right-0 z-20 flex flex-wrap items-center justify-between gap-2 px-4 sm:px-8 py-3 sm:py-5 bg-gradient-to-b from-black/80 via-black/40 to-transparent">
+      <div class="flex items-center gap-3">
+        <div class="w-2.5 h-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_10px_#ef4444]"></div>
+        <span class="font-extrabold tracking-widest text-sm sm:text-base text-white">LIGHT<span class="text-amber-400">VEST</span></span>
+        <span class="hidden md:inline-block text-xs font-mono-tech text-slate-400 border-l border-slate-700 pl-3">
+          INGENIERÍA MECATRÓNICA • INNOVACIÓN Y DISEÑO DEL PRODUCTO
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <!-- Indicador de estado del sistema en vivo -->
+        <div id="systemStatusBadge" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-slate-900/85 border border-slate-700/80 text-xs font-mono-tech text-slate-300 backdrop-blur-md">
+          <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span id="statusText">SEÑAL: APAGADA</span>
+        </div>
+
+        <!-- Botón de audio sintetizado -->
+        <button id="audioToggleBtn" title="Activar / Silenciar sonido tecnológico" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-900/85 hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-200 transition cursor-pointer backdrop-blur-md">
+          <svg id="audioIconOff" class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM23 9l-6 6M17 9l6 6"/>
+          </svg>
+          <svg id="audioIconOn" class="w-4 h-4 text-amber-400 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+          </svg>
+          <span id="audioLabel" class="hidden sm:inline">Sonido Off</span>
+        </button>
+
+        <!-- Botón Modo Demostración Manual para exposición -->
+        <button id="demoModeBtn" class="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-xs font-semibold text-amber-300 transition cursor-pointer backdrop-blur-md shadow-[0_0_15px_rgba(251,191,36,0.15)]">
+          <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="demoModeBtnText">Modo Demostración Manual</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- PANEL FLOTANTE DE DEMOSTRACIÓN MANUAL EN VIVO (Solo visible en modo manual) -->
+    <aside id="manualControlPanel" class="hidden absolute right-4 sm:right-8 top-16 sm:top-20 z-30 w-72 sm:w-80 rounded-2xl bg-slate-950/90 border border-slate-700/90 p-4 backdrop-blur-xl shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+        <div>
+          <h3 class="text-xs font-bold uppercase tracking-wider text-amber-400">Simulador en Vivo</h3>
+          <p class="text-[11px] text-slate-400">Prueba ambas modalidades de activación</p>
+        </div>
+        <button id="closeManualBtn" class="text-xs text-slate-400 hover:text-white px-2 py-1 rounded bg-slate-800/80 cursor-pointer">
+          Volver a Video
+        </button>
+      </div>
+
+      <!-- Modo 1: Movimiento Corporal -->
+      <div class="mb-4">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Modo 1: Movimiento Corporal</span>
+          <span class="text-[10px] font-mono-tech text-slate-500">Inclinación</span>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <button id="btnLeanLeft" class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer flex flex-col items-center gap-1">
+            <span>↙ Izquierda</span>
+          </button>
+          <button id="btnLeanCenter" class="py-2 px-2 rounded-xl bg-slate-800 border border-slate-600 text-xs font-semibold text-white transition cursor-pointer flex flex-col items-center gap-1">
+            <span>↑ Recto</span>
+          </button>
+          <button id="btnLeanRight" class="py-2 px-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer flex flex-col items-center gap-1">
+            <span>Derecha ↘</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Modo 2: Control Físico en Manubrio -->
+      <div class="mb-3">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-300">Modo 2: Control Manubrio</span>
+          <span class="text-[10px] font-mono-tech text-slate-500">3 Botones</span>
+        </div>
+        <div class="p-2.5 rounded-xl bg-black/70 border border-slate-800 flex items-center justify-between gap-1.5">
+          <button id="btnRemoteLeft" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            ←
+          </button>
+          <button id="btnRemoteHazard" class="flex-1 py-2 px-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 active:scale-95 border border-amber-300 text-slate-950 font-extrabold text-[10px] leading-tight tracking-tight transition cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.45)] flex flex-col items-center justify-center">
+            <span>⚠ LUCES</span>
+            <span>INTERMITENTES</span>
+          </button>
+          <button id="btnRemoteRight" class="py-2.5 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 border border-slate-600 text-white font-bold text-sm transition cursor-pointer">
+            →
+          </button>
+        </div>
+        <button id="btnRemoteOff" class="mt-1.5 w-full py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-[11px] font-medium text-slate-300 transition cursor-pointer">
+          Apagar señalización
+        </button>
+      </div>
+
+      <!-- Indicador de retardo (Delay) en vivo -->
+      <div id="manualDelayBox" class="rounded-xl bg-slate-900/90 border border-slate-800 p-2.5 text-[11px]">
+        <div class="flex items-center justify-between text-slate-400 mb-1">
+          <span>Estado de retardo (Delay):</span>
+          <span id="manualDelayState" class="font-mono-tech text-emerald-400">LISTO</span>
+        </div>
+        <div class="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden">
+          <div id="manualDelayBar" class="h-full bg-amber-400 w-0 transition-all duration-75"></div>
+        </div>
+        <p class="text-[10px] text-slate-500 mt-1.5 leading-tight">
+          Si cambias entre izquierda, derecha o luces intermitentes inmediatamente, el sistema aplica una pausa de retardo antes de activar la nueva señal.
+        </p>
+      </div>
+    </aside>
+
+    <!-- CONTROLES DE REPRODUCCIÓN INFERIORES (Estilo reproductor de comercial) -->
+    <footer id="playerControls" class="absolute bottom-0 left-0 right-0 z-20 px-4 sm:px-8 pb-3 sm:pb-5 pt-8 bg-gradient-to-t from-black/95 via-black/75 to-transparent">
+      <!-- Selector rápido de escenas -->
+      <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar mb-2.5 pb-1">
+        <button data-scene="0" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-amber-400 text-slate-950 font-semibold whitespace-nowrap cursor-pointer transition">
+          1. Introducción
+        </button>
+        <button data-scene="1" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition">
+          2. Diseño LED
+        </button>
+        <button data-scene="2" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition">
+          3. Modo 1: Movimiento
+        </button>
+        <button data-scene="3" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition">
+          4. Modo 2: Control 3 Botones
+        </button>
+        <button data-scene="4" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition">
+          5. Retardo (Delay)
+        </button>
+        <button data-scene="5" class="scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition">
+          6. Vía Real y Cierre
+        </button>
+      </div>
+
+      <!-- Barra de progreso interactiva -->
+      <div id="timelineTrack" class="w-full h-1.5 sm:h-2 bg-slate-800/90 rounded-full overflow-hidden cursor-pointer mb-2.5 relative group">
+        <div id="timelineFill" class="h-full bg-gradient-to-r from-amber-400 via-amber-500 to-red-500 w-0 rounded-full relative"></div>
+      </div>
+
+      <!-- Controles Play / Pause / Reiniciar / Tiempo -->
+      <div class="flex items-center justify-between text-xs text-slate-300">
+        <div class="flex items-center gap-3">
+          <button id="playPauseBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white font-semibold transition cursor-pointer">
+            <svg id="pauseIcon" class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M6 5h4v14H6V5zm8 0h4v14h-4V5z"/>
+            </svg>
+            <svg id="playIcon" class="w-4 h-4 hidden" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <span id="playPauseLabel">Pausar</span>
+          </button>
+
+          <button id="restartBtn" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+            </svg>
+            <span class="hidden sm:inline">Reiniciar</span>
+          </button>
+
+          <span id="timeDisplay" class="font-mono-tech text-slate-400">00:00 / 00:46</span>
+        </div>
+
+        <div id="sceneSubtitleHint" class="hidden md:block text-slate-400 italic truncate max-w-md">
+          Presentación audiovisual demostrativa • Producto LIGHTVEST
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <script>
+    /**
+     * ============================================================================
+     * LIGHTVEST — MOTOR DE PRESENTACIÓN AUDIOVISUAL CINEMATOGRÁFICA EN TIEMPO REAL
+     * Ingeniería Mecatrónica • Innovación y Diseño del Producto
+     * ============================================================================
+     */
+
+    const canvas = document.getElementById('stageCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // Duración total de la presentación: 46 segundos (dividida en las 6 escenas del storyboard)
+    const TOTAL_DURATION = 46.0;
+    const SCENES = [
+      { id: 0, start: 0,  end: 7,  title: '1. Introducción del Producto' },
+      { id: 1, start: 7,  end: 14, title: '2. Presentación del Diseño' },
+      { id: 2, start: 14, end: 22, title: '3. Modo 1: Movimiento Corporal' },
+      { id: 3, start: 22, end: 31, title: '4. Modo 2: Botones del Manubrio' },
+      { id: 4, start: 31, end: 38, title: '5. Retardo entre Activaciones' },
+      { id: 5, start: 38, end: 46, title: '6. Demostración en Condiciones Reales' }
+    ];
+
+    // Estado global de reproducción y simulación
+    const state = {
+      isPlaying: true,
+      isManualMode: false,
+      currentTime: 0,
+      lastFrameTime: performance.now(),
+      roadScroll: 0,
+
+      // Estado físico y luminoso del producto LIGHTVEST
+      activeSignal: 'NONE',      // 'NONE' | 'LEFT' | 'RIGHT' | 'HAZARD'
+      leftIntensity: 0,          // 0..1 encendido progresivo
+      rightIntensity: 0,         // 0..1 encendido progresivo
+      cyclistLean: 0,            // -1 (izquierda) a +1 (derecha)
+      targetLean: 0,
+
+      // Estado del control físico de 3 botones en el manubrio
+      pressedButton: 'NONE',     // 'NONE' | 'LEFT' | 'HAZARD' | 'RIGHT'
+      remoteZoom: 0,             // 0..1 acercamiento al manubrio
+
+      // Estado del retardo (Delay) entre activaciones
+      isDelayActive: false,
+      delayProgress: 0,          // 0..1
+      delayTimer: 0,
+      pendingSignal: null,
+      lastTriggerKey: '',
+
+      // Partículas ambientales nocturnas (bokeh urbano)
+      bokehLights: []
+    };
+
+    // Inicializar luces urbanas desenfocadas (bokeh cinematográfico)
+    function initBokeh() {
+      state.bokehLights = [];
+      const colors = [
+        'rgba(251, 191, 36, 0.22)', // Farolas ámbar
+        'rgba(56, 189, 248, 0.16)', // Luces frías ciudad
+        'rgba(239, 68, 68, 0.18)',  // Luces traseras autos
+        'rgba(248, 250, 252, 0.14)' // Destellos blancos
+      ];
+      for (let i = 0; i < 34; i++) {
+        state.bokehLights.push({
+          x: Math.random(),
+          y: Math.random() * 0.62,
+          r: 8 + Math.random() * 28,
+          speed: 0.005 + Math.random() * 0.015,
+          color: colors[i % colors.length],
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+    }
+    initBokeh();
+
+    // ============================================================================
+    // SINTETIZADOR DE AUDIO TECNOLÓGICO (Web Audio API - Sin URLs externas)
+    // ============================================================================
+    class TechAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.ambientTimer = null;
+        this.step = 0;
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+          this.startAmbient();
+          this.playClick(660);
+        } else {
+          this.stopAmbient();
+        }
+        return this.enabled;
+      }
+
+      playClick(freq = 520) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.5, this.ctx.currentTime + 0.07);
+          gain.gain.setValueAtTime(0.08, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.07);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.08);
+        } catch (e) {}
+      }
+
+      playSignalActivate(dir) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = dir === 'LEFT' ? 440 : (dir === 'HAZARD' ? 587.33 : 523.25);
+          osc.frequency.setValueAtTime(baseFreq, this.ctx.currentTime);
+          osc.frequency.setValueAtTime(baseFreq * 1.25, this.ctx.currentTime + 0.09);
+          gain.gain.setValueAtTime(0.07, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.22);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.23);
+        } catch (e) {}
+      }
+
+      playOff() {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(190, this.ctx.currentTime + 0.14);
+          gain.gain.setValueAtTime(0.07, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.16);
+        } catch (e) {}
+      }
+
+      playDelayPulse() {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(290, this.ctx.currentTime);
+          gain.gain.setValueAtTime(0.04, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + 0.13);
+        } catch (e) {}
+      }
+
+      startAmbient() {
+        this.stopAmbient();
+        const notes = [110, 130.81, 146.83, 164.81, 146.83, 130.81];
+        this.ambientTimer = setInterval(() => {
+          if (!this.enabled || !this.ctx) return;
+          try {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'sine';
+            const f = notes[this.step % notes.length];
+            this.step++;
+            osc.frequency.setValueAtTime(f, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.025, this.ctx.currentTime + 0.3);
+            gain.gain.exponentialRampToValueAtTime(0.0008, this.ctx.currentTime + 1.1);
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start();
+            osc.stop(this.ctx.currentTime + 1.15);
+          } catch (e) {}
+        }, 900);
+      }
+
+      stopAmbient() {
+        if (this.ambientTimer) {
+          clearInterval(this.ambientTimer);
+          this.ambientTimer = null;
+        }
+      }
+    }
+
+    const audio = new TechAudioEngine();
+
+    // ============================================================================
+    // LÓGICA DE ACTIVACIÓN Y RETARDO (DELAY) DE LIGHTVEST
+    // ============================================================================
+    function triggerSignalAutomatic(key, newSignal) {
+      if (state.lastTriggerKey === key) return;
+      state.lastTriggerKey = key;
+      if (newSignal === 'NONE') {
+        state.activeSignal = 'NONE';
+        audio.playOff();
+      } else {
+        state.activeSignal = newSignal;
+        audio.playSignalActivate(newSignal);
+      }
+    }
+
+    // Activación en Modo Manual (respeta el retardo real entre cambios de modo)
+    function requestManualSignal(newSignal) {
+      if (newSignal === 'NONE') {
+        state.isDelayActive = false;
+        state.delayProgress = 0;
+        state.pendingSignal = null;
+        state.activeSignal = 'NONE';
+        audio.playOff();
+        return;
+      }
+
+      // Si se vuelve a presionar LUCES INTERMITENTES estando ya activas, se apagan
+      if (newSignal === 'HAZARD' && state.activeSignal === 'HAZARD' && !state.isDelayActive) {
+        state.activeSignal = 'NONE';
+        audio.playOff();
+        return;
+      }
+
+      // Si ya hay una señal activa y se intenta cambiar inmediatamente a otro modo
+      if (state.activeSignal !== 'NONE' && state.activeSignal !== newSignal && !state.isDelayActive) {
+        state.isDelayActive = true;
+        state.delayTimer = 0;
+        state.delayProgress = 0;
+        state.pendingSignal = newSignal;
+        audio.playDelayPulse();
+        return;
+      }
+
+      if (!state.isDelayActive && state.activeSignal !== newSignal) {
+        state.activeSignal = newSignal;
+        audio.playSignalActivate(newSignal);
+      }
+    }
+
+    // ============================================================================
+    // REDIMENSIONAMIENTO ADAPTATIVO DEL CANVAS
+    // ============================================================================
+    function resizeCanvas() {
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // ============================================================================
+    // FUNCIONES AUXILIARES DE GEOMETRÍA Y DIBUJO
+    // ============================================================================
+    function lerp(a, b, t) {
+      return a + (b - a) * Math.max(0, Math.min(1, t));
+    }
+
+    function smoothstep(edge0, edge1, x) {
+      const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+      return t * t * (3 - 2 * t);
+    }
+
+    function drawRoundedRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.lineTo(x + w - r, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+      ctx.lineTo(x + w, y + h - r);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      ctx.lineTo(x + r, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+      ctx.lineTo(x, y + r);
+      ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.closePath();
+    }
+
+    // ============================================================================
+    // RENDERIZADO DE ESCENARIO URBANO NOCTURNO Y CARRETERA EN PERSPECTIVA
+    // ============================================================================
+    function renderNightStreet(W, H, t, sceneId, wideTrafficView) {
+      // Cielo nocturno profundo con gradiente atmosférico
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, H * 0.65);
+      skyGrad.addColorStop(0, '#04060b');
+      skyGrad.addColorStop(0.6, '#0b1120');
+      skyGrad.addColorStop(1, '#131c31');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // En Escena 2 (Render de diseño técnico) oscurecemos más el entorno para estética estudio 3D
+      const studioFade = sceneId === 1 ? 0.72 : 0.0;
+
+      // Silueta de edificios urbanos nocturnos en el horizonte
+      const horizonY = H * (wideTrafficView ? 0.46 : 0.44);
+      ctx.fillStyle = '#070b14';
+      const buildingCount = 18;
+      for (let i = 0; i < buildingCount; i++) {
+        const bw = (W / buildingCount) * 1.15;
+        const bx = i * (W / buildingCount) - 10;
+        const bh = 40 + ((i * 53) % 110);
+        ctx.fillRect(bx, horizonY - bh, bw, bh + 5);
+
+        // Ventanas iluminadas sutiles
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.08)';
+        for (let wy = horizonY - bh + 12; wy < horizonY - 12; wy += 16) {
+          for (let wx = bx + 8; wx < bx + bw - 10; wx += 14) {
+            if ((wx + wy + i) % 3 === 0) {
+              ctx.fillRect(wx, wy, 4, 6);
+            }
+          }
+        }
+        ctx.fillStyle = '#070b14';
+      }
+
+      // Luces bokeh desenfocadas de ciudad
+      state.bokehLights.forEach((b) => {
+        const bx = ((b.x + t * b.speed * 0.15) % 1) * W;
+        const by = b.y * H + Math.sin(t * 1.2 + b.phase) * 4;
+        const grad = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
+        grad.addColorStop(0, b.color);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(bx, by, b.r, 0, Math.PI * 2);
+        ctx.fill();
+      });
+
+      // Asfalto urbano en perspectiva
+      const roadGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+      roadGrad.addColorStop(0, '#0b0f19');
+      roadGrad.addColorStop(0.4, '#111827');
+      roadGrad.addColorStop(1, '#090d16');
+      ctx.fillStyle = roadGrad;
+      ctx.fillRect(0, horizonY, W, H - horizonY);
+
+      // Farolas laterales en perspectiva que avanzan continuamente
+      const vanishX = W * 0.5;
+      for (let i = 0; i < 6; i++) {
+        const z = ((i / 6) + (state.roadScroll * 0.25)) % 1; // 0 = horizonte, 1 = cámara
+        const p = Math.pow(z, 2.1);
+        const y = horizonY + p * (H - horizonY);
+        const spread = lerp(W * 0.08, W * 0.54, p);
+        const poleH = lerp(18, 170, p);
+
+        // Farola izquierda y derecha
+        [-1, 1].forEach((side) => {
+          const px = vanishX + side * spread;
+          ctx.strokeStyle = `rgba(30, 41, 59, ${0.3 + p * 0.6})`;
+          ctx.lineWidth = lerp(1, 4, p);
+          ctx.beginPath();
+          ctx.moveTo(px, y);
+          ctx.lineTo(px, y - poleH);
+          ctx.lineTo(px - side * poleH * 0.22, y - poleH);
+          ctx.stroke();
+
+          // Halo luminoso de farola
+          const lampX = px - side * poleH * 0.22;
+          const lampY = y - poleH;
+          const haloR = lerp(8, 55, p);
+          const halo = ctx.createRadialGradient(lampX, lampY, 0, lampX, lampY, haloR);
+          halo.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+          halo.addColorStop(0.4, 'rgba(245, 158, 11, 0.16)');
+          halo.addColorStop(1, 'rgba(0,0,0,0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(lampX, lampY, haloR, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Líneas viales de la calle urbana
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(vanishX - W * 0.06, horizonY);
+      ctx.lineTo(vanishX - W * 0.48, H);
+      ctx.moveTo(vanishX + W * 0.06, horizonY);
+      ctx.lineTo(vanishX + W * 0.48, H);
+      ctx.stroke();
+
+      // Líneas discontinuas centrales animadas
+      for (let i = 0; i < 8; i++) {
+        const z1 = ((i / 8) + state.roadScroll) % 1;
+        const z2 = Math.min(1, z1 + 0.055);
+        if (z2 > z1) {
+          const p1 = Math.pow(z1, 2.0);
+          const p2 = Math.pow(z2, 2.0);
+          const y1 = horizonY + p1 * (H - horizonY);
+          const y2 = horizonY + p2 * (H - horizonY);
+          const laneOffset1 = lerp(W * 0.02, W * 0.16, p1);
+          const laneOffset2 = lerp(W * 0.02, W * 0.16, p2);
+
+          ctx.strokeStyle = `rgba(226, 232, 240, ${0.12 + p1 * 0.35})`;
+          ctx.lineWidth = lerp(1, 5, p1);
+          ctx.beginPath();
+          ctx.moveTo(vanishX - laneOffset1, y1);
+          ctx.lineTo(vanishX - laneOffset2, y2);
+          ctx.stroke();
+        }
+      }
+
+      // En Escena 6 (condiciones reales), mostrar vehículo detrás observando al ciclista
+      if (wideTrafficView) {
+        const carX = vanishX - W * 0.21;
+        const carY = horizonY + (H - horizonY) * 0.56;
+        // Silueta sutil de automóvil nocturno con faros delanteros suaves
+        ctx.fillStyle = '#090d16';
+        drawRoundedRect(carX - 55, carY - 32, 110, 44, 12);
+        ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        drawRoundedRect(carX - 40, carY - 48, 80, 22, 8);
+        ctx.fill();
+
+        // Faros delanteros del vehículo detrás
+        [-38, 38].forEach((hx) => {
+          const glow = ctx.createRadialGradient(carX + hx, carY - 8, 1, carX + hx, carY - 8, 28);
+          glow.addColorStop(0, 'rgba(224, 242, 254, 0.85)');
+          glow.addColorStop(1, 'rgba(224, 242, 254, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(carX + hx, carY - 8, 28, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      // Oscurecimiento de estudio 3D para Escena 2
+      if (studioFade > 0) {
+        ctx.fillStyle = `rgba(4, 7, 14, ${studioFade})`;
+        ctx.fillRect(0, 0, W, H);
+
+        // Retícula técnica sutil de ingeniería en el suelo
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.08)';
+        ctx.lineWidth = 1;
+        const gridY = H * 0.78;
+        for (let gx = -6; gx <= 6; gx++) {
+          ctx.beginPath();
+          ctx.moveTo(W * 0.5 + gx * 45, gridY);
+          ctx.lineTo(W * 0.5 + gx * 140, H);
+          ctx.stroke();
+        }
+      }
+    }
+
+    // ============================================================================
+    // RENDERIZADO 3D ESTILIZADO DEL CICLISTA + CHALECO LIGHTVEST (VISTA POSTERIOR)
+    // ============================================================================
+    function renderCyclistAndVest(centerX, centerY, scale, leanAngle, t, highlightDesign) {
+      ctx.save();
+      ctx.translate(centerX, centerY);
+      ctx.scale(scale, scale);
+
+      // Sombra proyectada en el asfalto
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(leanAngle * 25, 195, 65, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rotación física coherente de bicicleta y ciclista al inclinarse
+      ctx.rotate(leanAngle * 0.21);
+
+      // 1. BICICLETA (Vista posterior: rueda trasera, cuadro, sillín, manubrio)
+      // Rueda trasera
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 11;
+      ctx.beginPath();
+      ctx.moveTo(0, 95);
+      ctx.lineTo(0, 192);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#090d14';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(0, 97);
+      ctx.lineTo(0, 190);
+      ctx.stroke();
+
+      // Horquilla trasera y vainas
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.moveTo(-14, 138);
+      ctx.lineTo(-4, 72);
+      ctx.moveTo(14, 138);
+      ctx.lineTo(4, 72);
+      ctx.stroke();
+
+      // Manubrio visible a ambos lados
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 7;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-108, -42);
+      ctx.quadraticCurveTo(-55, -52, 0, -48);
+      ctx.quadraticCurveTo(55, -52, 108, -42);
+      ctx.stroke();
+
+      // Puños del manubrio y el control físico de 3 botones instalado en el lado izquierdo
+      ctx.fillStyle = '#0f172a';
+      drawRoundedRect(-114, -47, 26, 10, 4);
+      ctx.fill();
+      drawRoundedRect(88, -47, 26, 10, 4);
+      ctx.fill();
+
+      // Miniatura fiel del control de 3 botones en el manubrio
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(-84, -52, 24, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-81, -48, 4, 5);
+      ctx.fillStyle = '#f59e0b';
+      ctx.fillRect(-74, -48, 5, 5);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fillRect(-66, -48, 4, 5);
+
+      // 2. PIERNAS PEDALEANDO (Movimiento cíclico realista)
+      const pedalPhase = Math.sin(t * 5.2);
+      const leftKneeY = 85 + pedalPhase * 14;
+      const rightKneeY = 85 - pedalPhase * 14;
+
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 22;
+      ctx.lineCap = 'round';
+      // Pierna izquierda
+      ctx.beginPath();
+      ctx.moveTo(-22, 48);
+      ctx.lineTo(-26, leftKneeY);
+      ctx.lineTo(-20, leftKneeY + 46);
+      ctx.stroke();
+      // Pierna derecha
+      ctx.beginPath();
+      ctx.moveTo(22, 48);
+      ctx.lineTo(26, rightKneeY);
+      ctx.lineTo(20, rightKneeY + 46);
+      ctx.stroke();
+
+      // Sillín de bicicleta
+      ctx.fillStyle = '#111827';
+      drawRoundedRect(-18, 54, 36, 12, 6);
+      ctx.fill();
+
+      // 3. BRAZOS DEL CICLISTA HACIA EL MANUBRIO
+      ctx.strokeStyle = '#111827';
+      ctx.lineWidth = 20;
+      ctx.beginPath();
+      ctx.moveTo(-58, -68);
+      ctx.quadraticCurveTo(-82, -52, -96, -42);
+      ctx.moveTo(58, -68);
+      ctx.quadraticCurveTo(82, -52, 96, -42);
+      ctx.stroke();
+
+      // Guantes ciclistas
+      ctx.fillStyle = '#1e293b';
+      ctx.beginPath();
+      ctx.arc(-98, -42, 9, 0, Math.PI * 2);
+      ctx.arc(98, -42, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 4. TORSO DEL CICLISTA Y CHALECO INTELIGENTE LIGHTVEST
+      // Camiseta/chaqueta base oscura bajo el chaleco
+      ctx.fillStyle = '#0d131f';
+      ctx.beginPath();
+      ctx.moveTo(-64, -76);
+      ctx.quadraticCurveTo(0, -92, 64, -76);
+      ctx.lineTo(52, 48);
+      ctx.quadraticCurveTo(0, 56, -52, 48);
+      ctx.closePath();
+      ctx.fill();
+
+      // Cuerpo principal del chaleco LIGHTVEST (Negro tecnológico y deportivo)
+      const vestGrad = ctx.createLinearGradient(-55, -80, 55, 45);
+      vestGrad.addColorStop(0, '#1e2636');
+      vestGrad.addColorStop(0.5, '#131924');
+      vestGrad.addColorStop(1, '#090d14');
+
+      ctx.fillStyle = vestGrad;
+      ctx.beginPath();
+      ctx.moveTo(-46, -82);
+      ctx.lineTo(-24, -86);
+      ctx.quadraticCurveTo(0, -78, 24, -86);
+      ctx.lineTo(46, -82);
+      ctx.lineTo(54, -46);
+      ctx.lineTo(44, 42);
+      ctx.quadraticCurveTo(0, 50, -44, 42);
+      ctx.lineTo(-54, -46);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ribetes técnicos y costuras ergonómicas del chaleco
+      ctx.strokeStyle = highlightDesign ? 'rgba(250, 204, 21, 0.65)' : 'rgba(148, 163, 184, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Panel central de malla técnica respirable dentro del rombo
+      ctx.fillStyle = '#0a0e17';
+      ctx.beginPath();
+      ctx.moveTo(0, -64);
+      ctx.lineTo(40, -16);
+      ctx.lineTo(0, 32);
+      ctx.lineTo(-40, -16);
+      ctx.closePath();
+      ctx.fill();
+
+      // ========================================================================
+      // SISTEMA DE ILUMINACIÓN LED DIRECCIONAL EN FORMA DE ROMBO (LIGHTVEST)
+      // Dividido estrictamente en:
+      // - Conjunto Izquierdo (<): vértice superior -> vértice izquierdo -> vértice inferior
+      // - Conjunto Derecho (>): vértice superior -> vértice derecho -> vértice inferior
+      // - Modo LUCES INTERMITENTES: parpadeo rítmico sincronizado de ambos lados
+      // ========================================================================
+      const topPt    = { x: 0,   y: -66 };
+      const leftPt   = { x: -42, y: -16 };
+      const rightPt  = { x: 42,  y: -16 };
+      const bottomPt = { x: 0,   y: 34 };
+
+      // Patrón de parpadeo: en modo HAZARD (Luces Intermitentes) hace encendido/apagado nítido de todo el rombo
+      const isHazard = state.activeSignal === 'HAZARD';
+      const hazardGate = Math.sin(t * 10.5) > -0.08 ? 1.0 : 0.04;
+      const blinkPulse = isHazard ? hazardGate : (0.72 + 0.28 * Math.sin(t * 11.5));
+
+      const effectiveLeft  = state.leftIntensity * blinkPulse;
+      const effectiveRight = state.rightIntensity * blinkPulse;
+
+      // Halo ambiental rojo/ámbar intenso sobre la espalda cuando alguna señal está encendida
+      if (effectiveLeft > 0.05) {
+        const lGlow = ctx.createRadialGradient(-22, -16, 4, -22, -16, 78);
+        lGlow.addColorStop(0, `rgba(239, 68, 68, ${0.48 * effectiveLeft})`);
+        lGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = lGlow;
+        ctx.beginPath();
+        ctx.arc(-22, -16, 78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (effectiveRight > 0.05) {
+        const rGlow = ctx.createRadialGradient(22, -16, 4, 22, -16, 78);
+        rGlow.addColorStop(0, `rgba(239, 68, 68, ${0.48 * effectiveRight})`);
+        rGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = rGlow;
+        ctx.beginPath();
+        ctx.arc(22, -16, 78, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (effectiveRight > 0.05) {
+        const rGlow = ctx.createRadialGradient(22, -16, 4, 22, -16, 75);
+        rGlow.addColorStop(0, `rgba(239, 68, 68, ${0.45 * effectiveRight})`);
+        rGlow.addColorStop(1, 'rgba(239, 68, 68, 0)');
+        ctx.fillStyle = rGlow;
+        ctx.beginPath();
+        ctx.arc(22, -16, 75, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Función interna para dibujar cada mitad del rombo con sus diodos LED individuales
+      function drawDiamondHalf(pStart, pMid, pEnd, intensity) {
+        // Carcasa difusora translúcida (visible tanto apagada como encendida)
+        ctx.save();
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+
+        ctx.strokeStyle = '#293241';
+        ctx.lineWidth = 9;
+        ctx.beginPath();
+        ctx.moveTo(pStart.x, pStart.y);
+        ctx.lineTo(pMid.x, pMid.y);
+        ctx.lineTo(pEnd.x, pEnd.y);
+        ctx.stroke();
+
+        // Tira luminosa LED
+        if (intensity > 0.02) {
+          ctx.shadowColor = '#ef4444';
+          ctx.shadowBlur = 18 * intensity;
+          ctx.strokeStyle = `rgba(239, 68, 68, ${0.25 + 0.75 * intensity})`;
+          ctx.lineWidth = 6.5;
+          ctx.beginPath();
+          ctx.moveTo(pStart.x, pStart.y);
+          ctx.lineTo(pMid.x, pMid.y);
+          ctx.lineTo(pEnd.x, pEnd.y);
+          ctx.stroke();
+
+          // Núcleo brillante interno para conservar geometría exacta
+          ctx.shadowBlur = 6;
+          ctx.strokeStyle = `rgba(254, 202, 202, ${0.85 * intensity})`;
+          ctx.lineWidth = 2.4;
+          ctx.beginPath();
+          ctx.moveTo(pStart.x, pStart.y);
+          ctx.lineTo(pMid.x, pMid.y);
+          ctx.lineTo(pEnd.x, pEnd.y);
+          ctx.stroke();
+        } else {
+          // Estado apagado: se aprecian los segmentos LED gris metálico
+          ctx.strokeStyle = '#475569';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.moveTo(pStart.x, pStart.y);
+          ctx.lineTo(pMid.x, pMid.y);
+          ctx.lineTo(pEnd.x, pEnd.y);
+          ctx.stroke();
+        }
+
+        // Puntos individuales de matriz LED a lo largo de los dos brazos del ángulo
+        const segments = [
+          [pStart, pMid],
+          [pMid, pEnd]
+        ];
+        segments.forEach(([a, b]) => {
+          const steps = 6;
+          for (let s = 1; s < steps; s++) {
+            const f = s / steps;
+            const lx = lerp(a.x, b.x, f);
+            const ly = lerp(a.y, b.y, f);
+            ctx.fillStyle = intensity > 0.05
+              ? `rgba(255, 255, 255, ${0.9 * intensity})`
+              : '#64748b';
+            ctx.beginPath();
+            ctx.arc(lx, ly, 1.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        });
+
+        ctx.restore();
+      }
+
+      // Dibujar lado izquierdo (<) y lado derecho (>) independientes
+      drawDiamondHalf(
+        { x: topPt.x - 3, y: topPt.y + 3 },
+        leftPt,
+        { x: bottomPt.x - 3, y: bottomPt.y - 3 },
+        effectiveLeft
+      );
+
+      drawDiamondHalf(
+        { x: topPt.x + 3, y: topPt.y + 3 },
+        rightPt,
+        { x: bottomPt.x + 3, y: bottomPt.y - 3 },
+        effectiveRight
+      );
+
+      // 5. CUELLO Y CASCO AERODINÁMICO DEL CICLISTA
+      ctx.fillStyle = '#1e293b';
+      drawRoundedRect(-12, -104, 24, 22, 6);
+      ctx.fill();
+
+      // Casco negro mate deportivo
+      const helmetGrad = ctx.createRadialGradient(-8, -132, 4, 0, -124, 34);
+      helmetGrad.addColorStop(0, '#334155');
+      helmetGrad.addColorStop(0.6, '#1e293b');
+      helmetGrad.addColorStop(1, '#090d14');
+      ctx.fillStyle = helmetGrad;
+      ctx.beginPath();
+      ctx.arc(0, -124, 28, Math.PI * 0.92, Math.PI * 2.08);
+      ctx.lineTo(22, -104);
+      ctx.quadraticCurveTo(0, -98, -22, -104);
+      ctx.closePath();
+      ctx.fill();
+
+      // Ranuras de ventilación del casco
+      ctx.fillStyle = '#05070c';
+      drawRoundedRect(-14, -136, 6, 16, 3);
+      ctx.fill();
+      drawRoundedRect(-3, -138, 6, 18, 3);
+      ctx.fill();
+      drawRoundedRect(8, -136, 6, 16, 3);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // RENDERIZADO DETALLADO EN PRIMER PLANO DEL CONTROL FÍSICO DE 3 BOTONES
+    // ============================================================================
+    function renderHandlebarControlCloseUp(x, y, scale, pressedBtn) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(scale, scale);
+
+      // Barra del manubrio metálico negro
+      const barGrad = ctx.createLinearGradient(0, -28, 0, 28);
+      barGrad.addColorStop(0, '#334155');
+      barGrad.addColorStop(0.4, '#1e293b');
+      barGrad.addColorStop(1, '#090d14');
+      ctx.fillStyle = barGrad;
+      drawRoundedRect(-210, -24, 420, 48, 20);
+      ctx.fill();
+
+      // Textura del puño ergonómico izquierdo
+      ctx.fillStyle = '#0f172a';
+      drawRoundedRect(-205, -27, 92, 54, 14);
+      ctx.fill();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 2;
+      for (let gx = -192; gx <= -124; gx += 11) {
+        ctx.beginPath();
+        ctx.moveTo(gx, -24);
+        ctx.lineTo(gx, 24);
+        ctx.stroke();
+      }
+
+      // Carcasa del módulo de control LIGHTVEST instalado en el manubrio
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
+      ctx.shadowBlur = 24;
+      ctx.shadowOffsetY = 10;
+
+      const boxGrad = ctx.createLinearGradient(0, -48, 0, 48);
+      boxGrad.addColorStop(0, '#27303f');
+      boxGrad.addColorStop(1, '#0f141e');
+      ctx.fillStyle = boxGrad;
+      drawRoundedRect(-108, -46, 236, 92, 18);
+      ctx.fill();
+
+      ctx.shadowBlur = 0;
+      ctx.shadowOffsetY = 0;
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      // Etiqueta superior discreta en la carcasa
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '700 9px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('LIGHTVEST CONTROL', 10, -31);
+
+      // Definición de los 3 botones físicos exactos: LEFT, LUCES INTERMITENTES, RIGHT
+      const buttons = [
+        { id: 'LEFT',   bx: -72, bw: 48, label: '←',                   bg: '#1e293b', activeBg: '#334155', border: '#64748b', textColor: '#ffffff' },
+        { id: 'HAZARD', bx: 10,  bw: 94, label: 'LUCES INTERMITENTES', bg: '#d97706', activeBg: '#f59e0b', border: '#fde68a', textColor: '#090d16' },
+        { id: 'RIGHT',  bx: 92,  bw: 48, label: '→',                   bg: '#1e293b', activeBg: '#334155', border: '#64748b', textColor: '#ffffff' }
+      ];
+
+      buttons.forEach((btn) => {
+        const isPressed = pressedBtn === btn.id;
+        const offset = isPressed ? 3 : 0;
+        const halfW = btn.bw / 2;
+
+        // Sombra base del botón
+        ctx.fillStyle = '#05070c';
+        drawRoundedRect(btn.bx - halfW - 1, -18, btn.bw + 2, 50, 11);
+        ctx.fill();
+
+        // Cuerpo del botón
+        ctx.fillStyle = isPressed ? btn.activeBg : btn.bg;
+        if (isPressed) {
+          ctx.shadowColor = btn.id === 'HAZARD' ? 'rgba(245,158,11,0.85)' : 'rgba(250,204,21,0.7)';
+          ctx.shadowBlur = 16;
+        }
+        drawRoundedRect(btn.bx - halfW, -20 + offset, btn.bw, 48, 10);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = isPressed ? '#ffffff' : btn.border;
+        ctx.lineWidth = isPressed ? 2.5 : 1.5;
+        ctx.stroke();
+
+        // Texto / Flecha / Icono del botón
+        ctx.fillStyle = btn.textColor;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        if (btn.id === 'HAZARD') {
+          // Doble triángulo de advertencia intermitente + etiqueta clara
+          ctx.font = '800 8.5px "Inter", sans-serif';
+          ctx.fillText('⚠ LUCES', btn.bx, -3 + offset);
+          ctx.fillText('INTERMITENTES', btn.bx, 11 + offset);
+        } else {
+          ctx.font = '800 22px "Inter", sans-serif';
+          ctx.fillText(btn.label, btn.bx, 4 + offset);
+        }
+      });
+
+      // Dedo pulgar estilizado presionando el botón activo
+      if (pressedBtn !== 'NONE') {
+        const targetX = pressedBtn === 'LEFT' ? -72 : (pressedBtn === 'HAZARD' ? 10 : 92);
+        ctx.save();
+        ctx.translate(targetX, 34);
+        const fingerGrad = ctx.createLinearGradient(0, -18, 0, 55);
+        fingerGrad.addColorStop(0, '#d6a27c');
+        fingerGrad.addColorStop(1, '#8d5b3c');
+        ctx.fillStyle = fingerGrad;
+        drawRoundedRect(-17, -18, 34, 72, 16);
+        ctx.fill();
+        // Uña sutil
+        ctx.fillStyle = 'rgba(255, 237, 213, 0.35)';
+        drawRoundedRect(-10, -13, 20, 14, 7);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // GRÁFICOS TÉCNICOS HUD Y TEXTOS DE CADA ESCENA (MOTION GRAPHICS)
+    // ============================================================================
+    function drawCalloutLine(x1, y1, x2, y2, title, subtitle, alignRight = false) {
+      ctx.save();
+      // Punto de anclaje sobre el chaleco
+      ctx.fillStyle = '#facc15';
+      ctx.beginPath();
+      ctx.arc(x1, y1, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.75)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.lineTo(x2 + (alignRight ? -18 : 18), y2);
+      ctx.stroke();
+
+      const tx = x2 + (alignRight ? -24 : 24);
+      ctx.textAlign = alignRight ? 'right' : 'left';
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 14px "Inter", sans-serif';
+      ctx.fillText(title, tx, y2 - 3);
+
+      if (subtitle) {
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 12px "Inter", sans-serif';
+        ctx.fillText(subtitle, tx, y2 + 14);
+      }
+      ctx.restore();
+    }
+
+    function renderSceneOverlays(W, H, t, sceneId) {
+      const isMobile = W < 680;
+      ctx.save();
+
+      // --------------------------------------------------------------------------
+      // ESCENA 1 (0 - 7s): INTRODUCCIÓN DEL PRODUCTO
+      // --------------------------------------------------------------------------
+      if (sceneId === 0) {
+        const alpha = smoothstep(0.6, 2.0, t) * (1 - smoothstep(6.2, 7.0, t));
+        ctx.globalAlpha = alpha;
+
+        const boxX = isMobile ? W * 0.07 : W * 0.08;
+        const boxY = isMobile ? H * 0.22 : H * 0.36;
+
+        // Etiqueta superior
+        ctx.fillStyle = '#facc15';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('PRESENTACIÓN DE PRODUCTO • SEGURIDAD VIAL', boxX, boxY - 16);
+
+        // Título principal LIGHTVEST
+        ctx.font = isMobile ? '900 38px "Inter", sans-serif' : '900 62px "Inter", sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText('LIGHT', boxX, boxY + 34);
+        const lightW = ctx.measureText('LIGHT').width;
+        ctx.fillStyle = '#facc15';
+        ctx.fillText('VEST', boxX + lightW, boxY + 34);
+
+        // Subtítulo exacto solicitado
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = isMobile ? '500 15px "Inter", sans-serif' : '500 20px "Inter", sans-serif';
+        ctx.fillText('Señalización inteligente para una', boxX, boxY + 68);
+        ctx.fillText('movilidad ciclista más segura.', boxX, boxY + 94);
+      }
+
+      // --------------------------------------------------------------------------
+      // ESCENA 2 (7 - 14s): PRESENTACIÓN DEL DISEÑO Y GEOMETRÍA LED
+      // --------------------------------------------------------------------------
+      if (sceneId === 1) {
+        const alpha = smoothstep(7.2, 8.2, t) * (1 - smoothstep(13.2, 14.0, t));
+        ctx.globalAlpha = alpha;
+
+        const cx = W * 0.5;
+        const cy = H * 0.56;
+
+        // Encabezado superior técnico
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#facc15';
+        ctx.font = '700 12px "JetBrains Mono", monospace';
+        ctx.fillText('ARQUITECTURA DEL PROTOTIPO', cx, isMobile ? 76 : 92);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = isMobile ? '800 20px "Inter", sans-serif' : '800 28px "Inter", sans-serif';
+        ctx.fillText('Sistema Luminoso Direccional en Espalda', cx, isMobile ? 102 : 124);
+
+        if (!isMobile) {
+          // Indicadores gráficos minimalistas apuntando al chaleco
+          drawCalloutLine(
+            cx - 55, cy - 95,
+            cx - 175, cy - 125,
+            'Chaleco Ergonómico Deportivo',
+            'Ajuste ligero y alta visibilidad nocturna',
+            true
+          );
+          drawCalloutLine(
+            cx - 56, cy - 22,
+            cx - 175, cy + 10,
+            'Conjunto LED Izquierdo (<)',
+            'Activación independiente para giro izquierdo',
+            true
+          );
+          drawCalloutLine(
+            cx + 56, cy - 22,
+            cx + 175, cy - 45,
+            'Conjunto LED Derecho (>)',
+            'Activación independiente para giro derecho',
+            false
+          );
+          drawCalloutLine(
+            cx, cy + 44,
+            cx + 175, cy + 68,
+            'Estructura Geométrica en Rombo',
+            'Distribución direccional claramente reconocible',
+            false
+          );
+        } else {
+          // Tarjeta compacta en móvil
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          drawRoundedRect(W * 0.08, H * 0.72, W * 0.84, 72, 12);
+          ctx.fill();
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = '600 13px "Inter", sans-serif';
+          ctx.fillText('Rombo LED dividido en dos conjuntos independientes:', cx, H * 0.72 + 28);
+          ctx.fillStyle = '#facc15';
+          ctx.font = '700 13px "Inter", sans-serif';
+          ctx.fillText('Lado Izquierdo (<)  •  Lado Derecho (>)', cx, H * 0.72 + 50);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // ESCENA 3 (14 - 22s): MODO 1 — ACTIVACIÓN MEDIANTE MOVIMIENTO CORPORAL
+      // --------------------------------------------------------------------------
+      if (sceneId === 2) {
+        const alpha = smoothstep(14.2, 14.9, t) * (1 - smoothstep(21.3, 22.0, t));
+        ctx.globalAlpha = alpha;
+
+        const isLeftTurn = t < 18.0;
+        const boxX = isMobile ? W * 0.06 : W * 0.07;
+        const boxY = isMobile ? 76 : H * 0.24;
+
+        // Tarjeta HUD Modo 1
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.86)';
+        drawRoundedRect(boxX, boxY, isMobile ? W * 0.88 : 340, isMobile ? 96 : 156, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#facc15';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText('MODO 1 • ACTIVACIÓN POR MOVIMIENTO', boxX + 18, boxY + 26);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 18px "Inter", sans-serif';
+        ctx.fillText(
+          isLeftTurn ? 'Inclinación hacia la Izquierda' : 'Inclinación hacia la Derecha',
+          boxX + 18,
+          boxY + 54
+        );
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '400 13px "Inter", sans-serif';
+        ctx.fillText(
+          isLeftTurn
+            ? 'El movimiento corporal activa solo el LED izquierdo.'
+            : 'El movimiento corporal activa solo el LED derecho.',
+          boxX + 18,
+          boxY + 78
+        );
+
+        if (!isMobile) {
+          // Indicador gráfico de inclinación
+          ctx.fillStyle = 'rgba(239, 68, 68, 0.16)';
+          drawRoundedRect(boxX + 18, boxY + 98, 304, 38, 10);
+          ctx.fill();
+          ctx.fillStyle = '#fca5a5';
+          ctx.font = '700 13px "JetBrains Mono", monospace';
+          ctx.fillText(
+            isLeftTurn ? '↖ SEÑAL IZQUIERDA ACTIVA (<)' : 'SEÑAL DERECHA ACTIVA (>) ↗',
+            boxX + 32,
+            boxY + 122
+          );
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // ESCENA 4 (22 - 31s): MODO 2 — ACTIVACIÓN MEDIANTE CONTROL EN EL MANUBRIO
+      // --------------------------------------------------------------------------
+      if (sceneId === 3) {
+        const alpha = smoothstep(22.2, 22.9, t) * (1 - smoothstep(30.3, 31.0, t));
+        ctx.globalAlpha = alpha;
+
+        const ctrlX = isMobile ? W * 0.5 : W * 0.27;
+        const ctrlY = isMobile ? H * 0.72 : H * 0.56;
+        const ctrlScale = isMobile ? 0.78 : 1.02;
+
+        // Encabezado Modo 2
+        ctx.textAlign = isMobile ? 'center' : 'left';
+        const titleX = isMobile ? W * 0.5 : W * 0.08;
+        const titleY = isMobile ? 78 : H * 0.21;
+
+        ctx.fillStyle = '#facc15';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText('MODO 2 • CONTROL INTEGRADO EN EL MANUBRIO', titleX, titleY);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = isMobile ? '800 18px "Inter", sans-serif' : '800 24px "Inter", sans-serif';
+        ctx.fillText('Control Físico de Tres Botones', titleX, titleY + 28);
+
+        // Renderizar primer plano del control de 3 botones
+        renderHandlebarControlCloseUp(ctrlX, ctrlY, ctrlScale, state.pressedButton);
+
+        // Descripción de la acción actual del botón
+        let actionLabel = 'Preparando secuencia del control...';
+        let actionSub = 'Botón Izquierdo • Luces Intermitentes • Botón Derecho';
+        if (state.pressedButton === 'LEFT') {
+          actionLabel = 'Pulsación: Botón Izquierdo (←)';
+          actionSub = 'Enciende exclusivamente el conjunto LED izquierdo.';
+        } else if (state.pressedButton === 'RIGHT') {
+          actionLabel = 'Pulsación: Botón Derecho (→)';
+          actionSub = 'Enciende exclusivamente el conjunto LED derecho.';
+        } else if (state.pressedButton === 'HAZARD' || state.activeSignal === 'HAZARD') {
+          actionLabel = 'Pulsación: LUCES INTERMITENTES';
+          actionSub = 'Activa el parpadeo simultáneo de todo el rombo LED.';
+        }
+
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = '700 15px "Inter", sans-serif';
+        ctx.fillText(actionLabel, ctrlX, ctrlY + (isMobile ? 64 : 88));
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 12px "Inter", sans-serif';
+        ctx.fillText(actionSub, ctrlX, ctrlY + (isMobile ? 84 : 108));
+      }
+
+      // --------------------------------------------------------------------------
+      // ESCENA 5 (31 - 38s): RETARDO (DELAY) ENTRE ACTIVACIONES
+      // --------------------------------------------------------------------------
+      if (sceneId === 4) {
+        const alpha = smoothstep(31.2, 31.8, t) * (1 - smoothstep(37.3, 38.0, t));
+        ctx.globalAlpha = alpha;
+
+        const panelW = isMobile ? W * 0.88 : 390;
+        const panelX = isMobile ? W * 0.06 : W * 0.07;
+        const panelY = isMobile ? 76 : H * 0.25;
+
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.9)';
+        drawRoundedRect(panelX, panelY, panelW, isMobile ? 124 : 185, 16);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText('GESTIÓN DE SEÑAL • COMPORTAMIENTO DEL SISTEMA', panelX + 20, panelY + 26);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 19px "Inter", sans-serif';
+        ctx.fillText('Retardo entre Activaciones', panelX + 20, panelY + 54);
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '400 13px "Inter", sans-serif';
+        ctx.fillText('Evita cambios instantáneos o simultáneos', panelX + 20, panelY + 78);
+        ctx.fillText('al alternar entre direcciones.', panelX + 20, panelY + 96);
+
+        // Barra gráfica limpia representando la pausa visual (sin tiempos numéricos inventados)
+        const barX = panelX + 20;
+        const barY = panelY + (isMobile ? 106 : 122);
+        const barW = panelW - 40;
+
+        ctx.fillStyle = '#1e293b';
+        drawRoundedRect(barX, barY, barW, 10, 5);
+        ctx.fill();
+
+        const progress = state.isDelayActive ? state.delayProgress : (t > 35.2 ? 1 : 0);
+        if (progress > 0) {
+          ctx.fillStyle = state.isDelayActive ? '#facc15' : '#10b981';
+          drawRoundedRect(barX, barY, barW * progress, 10, 5);
+          ctx.fill();
+        }
+
+        if (!isMobile) {
+          ctx.font = '600 12px "JetBrains Mono", monospace';
+          ctx.fillStyle = state.isDelayActive ? '#facc15' : '#94a3b8';
+          const statusStr = state.isDelayActive
+            ? '⏸ INTERVALO DE RETARDO ACTIVO...'
+            : (t < 33.4 ? '1. Señal Izquierda activa' : '2. Nueva dirección activada tras pausa');
+          ctx.fillText(statusStr, barX, barY + 32);
+        }
+      }
+
+      // --------------------------------------------------------------------------
+      // ESCENA 6 (38 - 46s): DEMOSTRACIÓN EN CONDICIONES REALES Y CIERRE COMERCIAL
+      // --------------------------------------------------------------------------
+      if (sceneId === 5) {
+        // Sub-fase A (38 - 42.2s): Demostración en tráfico nocturno
+        if (t < 42.4) {
+          const alpha = smoothstep(38.1, 38.7, t) * (1 - smoothstep(41.8, 42.4, t));
+          ctx.globalAlpha = alpha;
+
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#facc15';
+          ctx.font = '700 11px "JetBrains Mono", monospace';
+          ctx.fillText('VISIBILIDAD EN CONDICIONES NOCTURNAS REALES', W * 0.5, isMobile ? 76 : 94);
+          ctx.fillStyle = '#ffffff';
+          ctx.font = isMobile ? '700 16px "Inter", sans-serif' : '700 22px "Inter", sans-serif';
+          ctx.fillText('Comunicación clara de cada maniobra para los vehículos en la vía', W * 0.5, isMobile ? 100 : 122);
+        } else {
+          // Sub-fase B (42.4 - 46s): Cierre con 3 diferenciadores y lema final
+          const alpha = smoothstep(42.4, 43.2, t);
+          ctx.globalAlpha = alpha;
+
+          // Capa oscura elegante de cierre
+          ctx.fillStyle = 'rgba(4, 7, 14, 0.78)';
+          ctx.fillRect(0, 0, W, H);
+
+          const cx = W * 0.5;
+          const topY = isMobile ? 78 : H * 0.19;
+
+          ctx.textAlign = 'center';
+          ctx.font = isMobile ? '900 34px "Inter", sans-serif' : '900 54px "Inter", sans-serif';
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText('LIGHTVEST', cx, topY + 26);
+
+          // Las 3 características diferenciadoras reales del prototipo
+          const pillars = [
+            {
+              num: '01',
+              title: 'Doble Sistema de Activación',
+              desc: 'Mediante movimiento corporal o botones físicos.'
+            },
+            {
+              num: '02',
+              title: 'Control de Tres Botones',
+              desc: 'Izquierda, derecha y luces intermitentes.'
+            },
+            {
+              num: '03',
+              title: 'Integración Vestimenta + Bicicleta',
+              desc: 'Chaleco LED sincronizado con control en manubrio.'
+            }
+          ];
+
+          if (!isMobile) {
+            const cardW = 250;
+            const gap = 22;
+            const totalW = cardW * 3 + gap * 2;
+            const startX = cx - totalW / 2;
+            const cardY = topY + 58;
+
+            pillars.forEach((p, idx) => {
+              const px = startX + idx * (cardW + gap);
+              ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+              drawRoundedRect(px, cardY, cardW, 118, 14);
+              ctx.fill();
+              ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+              ctx.lineWidth = 1.2;
+              ctx.stroke();
+
+              ctx.textAlign = 'left';
+              ctx.fillStyle = '#facc15';
+              ctx.font = '700 12px "JetBrains Mono", monospace';
+              ctx.fillText(p.num, px + 18, cardY + 26);
+
+              ctx.fillStyle = '#ffffff';
+              ctx.font = '700 15px "Inter", sans-serif';
+              ctx.fillText(p.title, px + 18, cardY + 52);
+
+              ctx.fillStyle = '#94a3b8';
+              ctx.font = '400 12px "Inter", sans-serif';
+              // Partir descripción en 2 líneas si es necesario
+              const words = p.desc.split(' ');
+              const half = Math.ceil(words.length / 2);
+              ctx.fillText(words.slice(0, half).join(' '), px + 18, cardY + 78);
+              ctx.fillText(words.slice(half).join(' '), px + 18, cardY + 96);
+            });
+          }
+
+          // Frase de cierre exacta solicitada
+          const quoteY = isMobile ? H * 0.56 : topY + 225;
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#facc15';
+          ctx.font = isMobile ? '800 17px "Inter", sans-serif' : '800 26px "Inter", sans-serif';
+          ctx.fillText('"LIGHTVEST: tu movimiento comunica, tu seguridad importa"', cx, quoteY);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // ============================================================================
+    // ACTUALIZACIÓN DE LA LÍNEA DE TIEMPO AUTOMÁTICA (STORYBOARD 0 - 46s)
+    // ============================================================================
+    function updateTimelineBehavior(t) {
+      let camX = 0.5;
+      let camY = 0.58;
+      let camScale = 1.0;
+      let wideTrafficView = false;
+      let highlightDesign = false;
+
+      if (t < 7) {
+        // ESCENA 1: Acercamiento progresivo desde perspectiva posterior; LEDs apagados
+        const p = smoothstep(0, 7, t);
+        camX = lerp(0.55, 0.64, p);
+        camY = lerp(0.62, 0.57, p);
+        camScale = lerp(0.72, 1.18, p);
+        state.targetLean = Math.sin(t * 1.1) * 0.06;
+        state.pressedButton = 'NONE';
+        state.isDelayActive = false;
+        triggerSignalAutomatic('s1_off', 'NONE');
+      }
+      else if (t < 14) {
+        // ESCENA 2: Presentación del diseño (zoom técnico centrado en la espalda)
+        const p = smoothstep(7, 14, t);
+        camX = 0.5;
+        camY = 0.60;
+        camScale = lerp(1.18, 1.38, Math.sin(p * Math.PI * 0.85));
+        state.targetLean = Math.sin((t - 7) * 0.9) * 0.08;
+        state.pressedButton = 'NONE';
+        state.isDelayActive = false;
+        highlightDesign = true;
+
+        // Pulso breve de demostración del rombo en diseño (primero izq, luego der)
+        if (t < 9.5) {
+          triggerSignalAutomatic('s2_off', 'NONE');
+        } else if (t < 11.5) {
+          triggerSignalAutomatic('s2_left', 'LEFT');
+        } else if (t < 13.3) {
+          triggerSignalAutomatic('s2_right', 'RIGHT');
+        } else {
+          triggerSignalAutomatic('s2_end', 'NONE');
+        }
+      }
+      else if (t < 22) {
+        // ESCENA 3: Modo 1 — Activación mediante movimiento corporal
+        camX = 0.63;
+        camY = 0.58;
+        camScale = 1.12;
+        state.pressedButton = 'NONE';
+        state.isDelayActive = false;
+
+        if (t < 18.0) {
+          // Giro hacia la izquierda
+          const turnP = smoothstep(14.3, 15.3, t) * (1 - smoothstep(17.3, 18.0, t));
+          state.targetLean = -0.95 * turnP;
+          if (turnP > 0.35) {
+            triggerSignalAutomatic('s3_left', 'LEFT');
+          } else {
+            triggerSignalAutomatic('s3_center1', 'NONE');
+          }
+        } else {
+          // Giro hacia la derecha
+          const turnP = smoothstep(18.2, 19.2, t) * (1 - smoothstep(21.3, 22.0, t));
+          state.targetLean = 0.95 * turnP;
+          if (turnP > 0.35) {
+            triggerSignalAutomatic('s3_right', 'RIGHT');
+          } else {
+            triggerSignalAutomatic('s3_center2', 'NONE');
+          }
+        }
+      }
+      else if (t < 31) {
+        // ESCENA 4: Modo 2 — Activación mediante los botones del manubrio
+        camX = 0.72;
+        camY = 0.58;
+        camScale = 1.12;
+        state.targetLean = Math.sin(t * 1.2) * 0.05;
+        state.isDelayActive = false;
+
+        if (t < 22.8) {
+          state.pressedButton = 'NONE';
+          triggerSignalAutomatic('s4_init', 'NONE');
+        } else if (t < 25.2) {
+          state.pressedButton = t < 24.0 ? 'LEFT' : 'NONE';
+          triggerSignalAutomatic('s4_left', 'LEFT');
+        } else if (t < 27.6) {
+          state.pressedButton = t < 26.4 ? 'RIGHT' : 'NONE';
+          triggerSignalAutomatic('s4_right', 'RIGHT');
+        } else {
+          // Pulsación del botón central LUCES INTERMITENTES y parpadeo completo del chaleco
+          state.pressedButton = t < 29.0 ? 'HAZARD' : 'NONE';
+          triggerSignalAutomatic('s4_hazard', 'HAZARD');
+        }
+      }
+      else if (t < 38) {
+        // ESCENA 5: Demostración del retardo (delay) entre activaciones
+        camX = 0.66;
+        camY = 0.58;
+        camScale = 1.14;
+        state.pressedButton = 'NONE';
+        state.targetLean = 0;
+
+        if (t < 33.4) {
+          state.isDelayActive = false;
+          state.delayProgress = 0;
+          triggerSignalAutomatic('s5_left', 'LEFT');
+        } else if (t < 35.3) {
+          // Intervalo de retardo visual antes de habilitar el cambio de dirección
+          state.isDelayActive = true;
+          state.delayProgress = (t - 33.4) / 1.9;
+          triggerSignalAutomatic('s5_delay_pause', 'NONE');
+        } else {
+          state.isDelayActive = false;
+          state.delayProgress = 1;
+          triggerSignalAutomatic('s5_right', 'RIGHT');
+        }
+      }
+      else {
+        // ESCENA 6: Demostración final en condiciones reales nocturnas y cierre
+        wideTrafficView = true;
+        camX = 0.54;
+        camY = 0.62;
+        camScale = 0.92;
+        state.pressedButton = 'NONE';
+        state.isDelayActive = false;
+
+        if (t < 39.6) {
+          const p = smoothstep(38.1, 38.6, t) * (1 - smoothstep(39.2, 39.6, t));
+          state.targetLean = -0.8 * p;
+          triggerSignalAutomatic('s6_left', p > 0.3 ? 'LEFT' : 'NONE');
+        } else if (t < 41.1) {
+          const p = smoothstep(39.7, 40.2, t) * (1 - smoothstep(40.7, 41.1, t));
+          state.targetLean = 0.8 * p;
+          triggerSignalAutomatic('s6_right', p > 0.3 ? 'RIGHT' : 'NONE');
+        } else if (t < 42.4) {
+          // Demostración breve de luces intermitentes en vía nocturna antes del cierre
+          state.targetLean = 0;
+          triggerSignalAutomatic('s6_hazard', 'HAZARD');
+        } else {
+          state.targetLean = 0;
+          triggerSignalAutomatic('s6_end', 'NONE');
+        }
+      }
+
+      return { camX, camY, camScale, wideTrafficView, highlightDesign };
+    }
+
+    // ============================================================================
+    // BUCLE PRINCIPAL DE ANIMACIÓN Y RENDERIZADO (60 FPS)
+    // ============================================================================
+    function animate(now) {
+      const dt = Math.min((now - state.lastFrameTime) / 1000, 0.1);
+      state.lastFrameTime = now;
+
+      const W = canvas.getBoundingClientRect().width;
+      const H = canvas.getBoundingClientRect().height;
+
+      // Avanzar carretera nocturna
+      state.roadScroll = (state.roadScroll + dt * 0.55) % 1;
+
+      let sceneId = 0;
+      let viewConfig = {
+        camX: 0.5,
+        camY: 0.58,
+        camScale: 1.15,
+        wideTrafficView: false,
+        highlightDesign: false
+      };
+
+      if (!state.isManualMode) {
+        if (state.isPlaying) {
+          state.currentTime += dt;
+          if (state.currentTime >= TOTAL_DURATION) {
+            state.currentTime = 0;
+            state.lastTriggerKey = '';
+          }
+        }
+        sceneId = SCENES.findIndex((s) => state.currentTime >= s.start && state.currentTime < s.end);
+        if (sceneId === -1) sceneId = SCENES.length - 1;
+        viewConfig = updateTimelineBehavior(state.currentTime);
+      } else {
+        // Modo Demostración Manual en vivo
+        viewConfig.camX = W < 768 ? 0.5 : 0.38;
+        viewConfig.camY = 0.58;
+        viewConfig.camScale = W < 768 ? 0.95 : 1.18;
+
+        // Procesar retardo en vivo si está activo
+        if (state.isDelayActive) {
+          state.delayTimer += dt;
+          const delayDuration = 1.15;
+          state.delayProgress = Math.min(1, state.delayTimer / delayDuration);
+          if (state.delayTimer >= delayDuration) {
+            state.isDelayActive = false;
+            state.delayProgress = 0;
+            if (state.pendingSignal) {
+              state.activeSignal = state.pendingSignal;
+              audio.playSignalActivate(state.pendingSignal);
+              state.pendingSignal = null;
+            }
+          }
+        }
+      }
+
+      // Suavizar inclinación física del ciclista y encendido progresivo de LEDs
+      state.cyclistLean = lerp(state.cyclistLean, state.targetLean, dt * 6.5);
+
+      const targetLeft  = (state.activeSignal === 'LEFT' || state.activeSignal === 'HAZARD') ? 1 : 0;
+      const targetRight = (state.activeSignal === 'RIGHT' || state.activeSignal === 'HAZARD') ? 1 : 0;
+      const ledSpeed = state.activeSignal === 'HAZARD' ? 24 : 11;
+      state.leftIntensity  = lerp(state.leftIntensity, targetLeft, dt * ledSpeed);
+      state.rightIntensity = lerp(state.rightIntensity, targetRight, dt * ledSpeed);
+      // 1. Dibujar entorno nocturno y carretera
+      renderNightStreet(W, H, now / 1000, state.isManualMode ? -1 : sceneId, viewConfig.wideTrafficView);
+
+      // 2. Dibujar ciclista + chaleco LIGHTVEST en vista posterior
+      const responsiveScale = Math.min(W / 1100, H / 650);
+      const finalScale = Math.max(0.68, responsiveScale) * viewConfig.camScale;
+      renderCyclistAndVest(
+        W * viewConfig.camX,
+        H * viewConfig.camY,
+        finalScale,
+        state.cyclistLean,
+        now / 1000,
+        viewConfig.highlightDesign
+      );
+
+      // 3. Dibujar gráficos técnicos y textos de la escena (en modo video)
+      if (!state.isManualMode) {
+        renderSceneOverlays(W, H, state.currentTime, sceneId);
+      } else {
+        // Título discreto en Modo Demostración Manual
+        ctx.save();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#facc15';
+        ctx.font = '700 11px "JetBrains Mono", monospace';
+        ctx.fillText('MODO DEMOSTRACIÓN INTERACTIVA EN VIVO', W * 0.06, H * 0.16);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 22px "Inter", sans-serif';
+        ctx.fillText('Prueba el Sistema LIGHTVEST', W * 0.06, H * 0.16 + 28);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '400 13px "Inter", sans-serif';
+        ctx.fillText('Usa el panel derecho para inclinar al ciclista o presionar los 3 botones.', W * 0.06, H * 0.16 + 52);
+        ctx.restore();
+      }
+
+      // Actualizar UI DOM
+      updateUI(sceneId);
+
+      requestAnimationFrame(animate);
+    }
+
+    // ============================================================================
+    // ACTUALIZACIÓN DE CONTROLES DE INTERFAZ Y EVENTOS
+    // ============================================================================
+    const timelineFill = document.getElementById('timelineFill');
+    const timeDisplay = document.getElementById('timeDisplay');
+    const statusDot = document.getElementById('statusDot');
+    const statusText = document.getElementById('statusText');
+    const scenePills = document.querySelectorAll('.scene-pill');
+    const manualDelayState = document.getElementById('manualDelayState');
+    const manualDelayBar = document.getElementById('manualDelayBar');
+
+    function formatSeconds(sec) {
+      const s = Math.floor(sec);
+      return `00:${s < 10 ? '0' + s : s}`;
+    }
+
+    function updateUI(sceneId) {
+      const pct = (state.currentTime / TOTAL_DURATION) * 100;
+      timelineFill.style.width = `${pct}%`;
+      timeDisplay.textContent = `${formatSeconds(state.currentTime)} / ${formatSeconds(TOTAL_DURATION)}`;
+
+      // Actualizar estado del LED en HUD superior
+      if (state.isDelayActive) {
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping';
+        statusText.textContent = 'RETARDO ENTRE ACTIVACIONES';
+        statusText.className = 'text-amber-300 font-semibold';
+      } else if (state.activeSignal === 'HAZARD') {
+        statusDot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-ping shadow-[0_0_8px_#f59e0b]';
+        statusText.textContent = 'LUCES INTERMITENTES (< >)';
+        statusText.className = 'text-amber-300 font-semibold';
+      } else if (state.activeSignal === 'LEFT') {
+        statusDot.className = 'w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]';
+        statusText.textContent = 'SEÑAL IZQUIERDA (<)';
+        statusText.className = 'text-red-400 font-semibold';
+      } else if (state.activeSignal === 'RIGHT') {
+        statusDot.className = 'w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_#ef4444]';
+        statusText.textContent = 'SEÑAL DERECHA (>)';
+        statusText.className = 'text-red-400 font-semibold';
+      } else {
+        statusDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+        statusText.textContent = 'SEÑAL: APAGADA';
+        statusText.className = 'text-slate-300';
+      }
+
+      // Resaltar píldora de escena activa
+      scenePills.forEach((pill, idx) => {
+        if (idx === sceneId && !state.isManualMode) {
+          pill.className = 'scene-pill px-2.5 py-1 rounded-md text-[11px] bg-amber-400 text-slate-950 font-bold whitespace-nowrap cursor-pointer transition shadow-[0_0_12px_rgba(251,191,36,0.4)]';
+        } else {
+          pill.className = 'scene-pill px-2.5 py-1 rounded-md text-[11px] font-medium bg-slate-900/90 text-slate-300 hover:bg-slate-800 border border-slate-800 whitespace-nowrap cursor-pointer transition';
+        }
+      });
+
+      // Actualizar barra de retardo en modo manual
+      if (state.isManualMode) {
+        if (state.isDelayActive) {
+          manualDelayState.textContent = 'PAUSA DE RETARDO';
+          manualDelayState.className = 'font-mono-tech text-amber-400 font-bold';
+          manualDelayBar.style.width = `${state.delayProgress * 100}%`;
+        } else {
+          manualDelayState.textContent = 'LISTO';
+          manualDelayState.className = 'font-mono-tech text-emerald-400';
+          manualDelayBar.style.width = '0%';
+        }
+      }
+    }
+
+    // Play / Pausa
+    const playPauseBtn = document.getElementById('playPauseBtn');
+    const playIcon = document.getElementById('playIcon');
+    const pauseIcon = document.getElementById('pauseIcon');
+    const playPauseLabel = document.getElementById('playPauseLabel');
+
+    function setPlaying(val) {
+      state.isPlaying = val;
+      if (val) {
+        playIcon.classList.add('hidden');
+        pauseIcon.classList.remove('hidden');
+        playPauseLabel.textContent = 'Pausar';
+      } else {
+        playIcon.classList.remove('hidden');
+        pauseIcon.classList.add('hidden');
+        playPauseLabel.textContent = 'Reproducir';
+      }
+    }
+
+    playPauseBtn.addEventListener('click', () => {
+      setPlaying(!state.isPlaying);
+    });
+
+    // Reiniciar
+    document.getElementById('restartBtn').addEventListener('click', () => {
+      state.currentTime = 0;
+      state.lastTriggerKey = '';
+      setPlaying(true);
+    });
+
+    // Clic en barra de progreso
+    document.getElementById('timelineTrack').addEventListener('click', (e) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      state.currentTime = ratio * TOTAL_DURATION;
+      state.lastTriggerKey = '';
+    });
+
+    // Selección directa de escena
+    scenePills.forEach((pill) => {
+      pill.addEventListener('click', () => {
+        if (state.isManualMode) toggleManualMode(false);
+        const idx = parseInt(pill.dataset.scene, 10);
+        state.currentTime = SCENES[idx].start + 0.05;
+        state.lastTriggerKey = '';
+        setPlaying(true);
+      });
+    });
+
+    // Audio Toggle
+    const audioToggleBtn = document.getElementById('audioToggleBtn');
+    const audioIconOff = document.getElementById('audioIconOff');
+    const audioIconOn = document.getElementById('audioIconOn');
+    const audioLabel = document.getElementById('audioLabel');
+
+    audioToggleBtn.addEventListener('click', () => {
+      const enabled = audio.toggle();
+      if (enabled) {
+        audioIconOff.classList.add('hidden');
+        audioIconOn.classList.remove('hidden');
+        audioLabel.textContent = 'Sonido On';
+      } else {
+        audioIconOff.classList.remove('hidden');
+        audioIconOn.classList.add('hidden');
+        audioLabel.textContent = 'Sonido Off';
+      }
+    });
+
+    // Modo Demostración Manual
+    const manualControlPanel = document.getElementById('manualControlPanel');
+    const playerControls = document.getElementById('playerControls');
+    const demoModeBtn = document.getElementById('demoModeBtn');
+    const demoModeBtnText = document.getElementById('demoModeBtnText');
+
+    function toggleManualMode(enable) {
+      state.isManualMode = enable;
+      state.isDelayActive = false;
+      state.delayProgress = 0;
+      state.pendingSignal = null;
+      state.targetLean = 0;
+      state.activeSignal = 'NONE';
+      state.lastTriggerKey = '';
+
+      if (enable) {
+        manualControlPanel.classList.remove('hidden');
+        playerControls.classList.add('hidden');
+        demoModeBtnText.textContent = 'Volver a Presentación';
+      } else {
+        manualControlPanel.classList.add('hidden');
+        playerControls.classList.remove('hidden');
+        demoModeBtnText.textContent = 'Modo Demostración Manual';
+        setPlaying(true);
+      }
+    }
+
+    demoModeBtn.addEventListener('click', () => toggleManualMode(!state.isManualMode));
+    document.getElementById('closeManualBtn').addEventListener('click', () => toggleManualMode(false));
+
+    // Controles interactivos dentro del Modo Demostración Manual
+    document.getElementById('btnLeanLeft').addEventListener('click', () => {
+      state.targetLean = -0.95;
+      requestManualSignal('LEFT');
+    });
+    document.getElementById('btnLeanCenter').addEventListener('click', () => {
+      state.targetLean = 0;
+    });
+    document.getElementById('btnLeanRight').addEventListener('click', () => {
+      state.targetLean = 0.95;
+      requestManualSignal('RIGHT');
+    });
+
+    document.getElementById('btnRemoteLeft').addEventListener('click', () => {
+      state.targetLean = 0;
+      requestManualSignal('LEFT');
+    });
+    document.getElementById('btnRemoteHazard').addEventListener('click', () => {
+      state.targetLean = 0;
+      requestManualSignal('HAZARD');
+    });
+    document.getElementById('btnRemoteRight').addEventListener('click', () => {
+      state.targetLean = 0;
+      requestManualSignal('RIGHT');
+    });
+    document.getElementById('btnRemoteOff').addEventListener('click', () => {
+      state.targetLean = 0;
+      requestManualSignal('NONE');
+    });
+
+    // Iniciar renderizado al cargar
+    window.onload = function () {
+      resizeCanvas();
+      requestAnimationFrame(animate);
+    };
+  </script>
+</body>
+</html>
